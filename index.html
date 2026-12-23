@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>生长记录</title>
+<link rel="stylesheet" href="css/style.css?v=20261223a">
+</head>
+<body>
+
+<!-- 顶部栏 -->
+<header class="topbar">
+  <div class="tb-row">
+    <div class="brand">
+      <div class="brand-seal">🌱</div>
+      <div class="brand-text">
+        <h1 id="hdrTitle">生长记录</h1>
+        <span id="hdrSub">身高体重 · WHO 生长曲线</span>
+      </div>
+    </div>
+    <div class="topbar-tools">
+      <button class="icon-btn" id="btnHome" title="返回小家庭">⌂</button>
+    </div>
+  </div>
+</header>
+
+<!-- 主区 -->
+<main id="main">
+  <!-- Tab1 成员（成员卡片列表） -->
+  <section class="view active" id="view-members">
+    <div class="scroll-area">
+      <div class="stat-line">
+        <div class="stat-box"><b id="statMembers">0</b><span>成员</span></div>
+        <div class="stat-box"><b id="statRecords">0</b><span>测量记录</span></div>
+        <div class="stat-box"><b id="statChild">0</b><span>儿童</span></div>
+      </div>
+      <div id="membersWrap"></div>
+    </div>
+  </section>
+  <!-- 成员记录视图（页面内切换，不独立 tab） -->
+  <section class="view" id="view-member">
+    <div class="scroll-area">
+      <button class="back-chip" id="btnBackMember">‹ 返回成员</button>
+      <div class="member-head">
+        <div class="mh-avatar" id="mAvatar">👶</div>
+        <div class="mh-main">
+          <b id="mTitle">—</b>
+          <span id="mSub">—</span>
+        </div>
+        <button class="mh-edit" id="mEditBtn">编辑</button>
+      </div>
+      <div id="recWrap"></div>
+    </div>
+  </section>
+  <!-- Tab2 曲线 -->
+  <section class="view" id="view-chart">
+    <div class="scroll-area">
+      <div class="chart-bar">
+        <select id="chartMember" class="chart-select"></select>
+        <div class="metric-chips" id="metricChips">
+          <button type="button" data-metric="height" class="mchip on">身高</button>
+          <button type="button" data-metric="weight" class="mchip">体重</button>
+        </div>
+      </div>
+      <div class="chart-card" id="chartWrap"></div>
+      <div class="chart-note" id="chartNote">参考：WHO 0-6 岁身高百分位（简化版）</div>
+      <div id="chartHint"></div>
+    </div>
+  </section>
+  <!-- Tab3 我的 -->
+  <section class="view" id="view-me">
+    <div class="scroll-area" id="meWrap">
+      <div class="me-card">
+        <div class="mc-head">数据同步</div>
+        <div class="me-item">
+          <span class="mi-icon">☁️</span>
+          <span class="mi-main">
+            <span id="meSyncState">—</span>
+            <span class="mi-sub" style="display:block">数据中心：<span id="meServer">—</span>（在主页⚙设置）</span>
+          </span>
+        </div>
+        <div class="me-about">分区：<b>growth.data</b>（成员与测量记录，整体读写）。<br>
+        多端各加成员/记录按 id 并集合并保留（同 id 本地优先）。</div>
+      </div>
+      <div class="me-card">
+        <div class="mc-head">备份</div>
+        <div class="me-item" id="opExport">
+          <span class="mi-icon">📤</span>
+          <span class="mi-main">导出备份<span class="mi-sub" style="display:block">全部成员与测量记录存为 JSON 文件</span></span>
+          <span class="mi-arrow">›</span>
+        </div>
+        <div class="me-item" id="opImport">
+          <span class="mi-icon">📥</span>
+          <span class="mi-main">导入备份<span class="mi-sub" style="display:block">按 id 并集合并，不覆盖现有内容</span></span>
+          <span class="mi-arrow">›</span>
+        </div>
+        <div class="me-item danger" id="opClear">
+          <span class="mi-icon">🗑️</span>
+          <span class="mi-main">清空数据</span>
+          <span class="mi-arrow">›</span>
+        </div>
+      </div>
+      <div class="me-card">
+        <div class="me-item" id="opHome">
+          <span class="mi-icon">🏠</span>
+          <span class="mi-main">返回小家庭</span>
+          <span class="mi-arrow">›</span>
+        </div>
+        <div class="me-about">生长记录 v<span id="meVer">—</span><br>小家庭 · 家庭身高体重与儿童生长曲线，NAS 多端同步</div>
+      </div>
+    </div>
+  </section>
+  <div class="fab-col" id="fabCol"><button class="fab" id="fab">＋ 成员</button></div>
+</main>
+
+<!-- 底部导航 -->
+<nav class="tabbar">
+  <button id="tab-members" data-tab="members" class="on">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="10" r="2.5"/><path d="M15.5 20h6"/></svg>
+    <span>成员</span>
+  </button>
+  <button id="tab-chart" data-tab="chart">
+    <svg viewBox="0 0 24 24"><path d="M4 19L4 5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+    <span>曲线</span>
+  </button>
+  <button id="tab-me" data-tab="me">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+    <span>我的</span>
+  </button>
+</nav>
+
+<!-- 隐藏文件输入 -->
+<input type="file" id="importInput" accept="application/json,.json" style="display:none">
+
+<!-- 底部弹层 -->
+<div class="sheet-mask" id="sheetMask">
+  <div class="sheet"><div id="sheetBody"></div></div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-btns">
+      <button id="modalCancel">取消</button>
+      <button id="modalOk" class="danger">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="data-ver" id="dataVer"></div>
+
+<!-- 宿主环境（小家庭加载时存在；独立运行时 404 忽略） -->
+<script src="../../js/host.js?v=1.2.2"></script>
+<script src="../../js/sync.js?v=1.2.2"></script>
+<script src="js/store.js?v=20261223a"></script>
+<script src="js/app.js?v=20261223a"></script>
+</body>
+</html>
