@@ -400,3 +400,9 @@ input, select { font-family: inherit; }
   .rec-date { width: 72px; }
 }
 
+/* ===== 暗夜模式覆盖 ===== */
+/* 折线数据点描边在 app.js 中硬编码为浅色（stroke="#fffdf7"），暗色下改用深色描边 */
+html[data-theme="dark"] circle[stroke="#fffdf7"] { stroke: #211d1a; }
+/* 顶部品牌印章底色硬编码为米白（.brand-seal），暗色下改深底浅字 */
+html[data-theme="dark"] .brand-seal { background: #2e2823; color: #d98c4a; box-shadow: inset 0 0 0 1.5px #d98c4a; }
+

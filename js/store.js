@@ -10,7 +10,7 @@
  * 备份导出：AndroidBridge.saveBackup(json, fileName)
  */
 window.GT = window.GT || {};
-window.GT.version = '1.0.0';
+window.GT.version = '1.1.0';
 
 (function () {
   'use strict';
