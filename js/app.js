@@ -31,9 +31,22 @@
       p97: [52.9, 70.3, 79.2, 94.1, 102.7, 111.3, 118.7, 128.2]
     }
   };
-  // 月龄 m（0~72）→ 身高 cm；超出锚点范围返回 null
-  function whoHeight(gender, p, m) {
-    var tbl = WHO_HEIGHT[gender === 'female' ? 'female' : 'male'][p];
+  // WHO 0-6 岁体重百分位（简化版，锚点/插值同身高，单位 kg；取整到 0.1 量级的常用值）
+  var WHO_WEIGHT = {
+    male: {
+      p3:  [2.5, 6.4, 7.8, 9.7, 11.3, 12.7, 14.1, 15.5],
+      p50: [3.3, 7.9, 9.6, 12.2, 14.3, 16.3, 18.3, 20.7],
+      p97: [4.4, 9.8, 12.0, 15.3, 18.3, 21.2, 23.4, 25.4]
+    },
+    female: {
+      p3:  [2.4, 5.7, 7.0, 9.0, 10.8, 12.2, 13.5, 14.6],
+      p50: [3.2, 7.3, 8.9, 11.5, 13.9, 16.1, 18.2, 20.2],
+      p97: [4.2, 9.3, 11.2, 14.8, 18.1, 21.5, 24.9, 28.4]
+    }
+  };
+  // 月龄 m（0~72）→ 表值线性插值；超出锚点范围返回 null
+  function whoRef(tables, gender, p, m) {
+    var tbl = tables[gender === 'female' ? 'female' : 'male'][p];
     if (!tbl || m < WHO_AGE[0] || m > WHO_AGE[WHO_AGE.length - 1]) return null;
     for (var i = 0; i < WHO_AGE.length - 1; i++) {
       var a = WHO_AGE[i], b = WHO_AGE[i + 1];
@@ -44,6 +57,8 @@
     }
     return null;
   }
+  function whoHeight(gender, p, m) { return whoRef(WHO_HEIGHT, gender, p, m); }
+  function whoWeight(gender, p, m) { return whoRef(WHO_WEIGHT, gender, p, m); }
 
   /* ---------- 工具 ---------- */
   function $(id) { return document.getElementById(id); }
@@ -326,15 +341,16 @@
     }
     function sx(v) { return M_L + (v - xMin) / (xMax - xMin) * PLOT_W; }
 
-    // Y 轴范围：数据 + （儿童身高图）WHO P3/P97 全范围
+    // Y 轴范围：数据 + （儿童图）WHO P3/P97 全范围
+    var whoFn = metric === 'weight' ? whoWeight : whoHeight; // 儿童参考线取值函数
     var yMin = Infinity, yMax = -Infinity;
     pts.forEach(function (p) {
       if (p.v < yMin) yMin = p.v;
       if (p.v > yMax) yMax = p.v;
     });
-    if (isChild && metric === 'height') {
-      yMin = Math.min(yMin, whoHeight(gender, 'p3', 0));
-      yMax = Math.max(yMax, whoHeight(gender, 'p97', WHO_AGE[WHO_AGE.length - 1]));
+    if (isChild) {
+      yMin = Math.min(yMin, whoFn(gender, 'p3', 0));
+      yMax = Math.max(yMax, whoFn(gender, 'p97', WHO_AGE[WHO_AGE.length - 1]));
     }
     var padY = (yMax - yMin) * 0.06;
     if (padY <= 0) padY = Math.max(yMax * 0.05, 1); // 单点/平线兜底
@@ -372,12 +388,12 @@
       });
     }
 
-    // WHO 参考线（儿童 + 身高）
-    if (isChild && metric === 'height') {
+    // WHO 参考线（儿童，身高/体重通用）
+    if (isChild) {
       [['p3', '#b9a68c'], ['p50', '#4a8c5c'], ['p97', '#b9a68c']].forEach(function (row) {
         var pName = row[0], color = row[1], seg = '';
         for (var m2 = 0; m2 <= Math.min(xMax, 72); m2 += 2) {
-          var hv = whoHeight(gender, pName, m2);
+          var hv = whoFn(gender, pName, m2);
           if (hv == null) continue;
           seg += (seg ? ' ' : '') + sx(m2).toFixed(1) + ',' + sy(hv).toFixed(1);
         }
@@ -410,7 +426,7 @@
     var unit = metric === 'weight' ? 'kg' : 'cm';
     var legend = '<div class="chart-legend"><span><span class="lg-dot" style="background:#c97b3d"></span>' +
       esc(member.name) + '（' + (metric === 'weight' ? '体重' : '身高') + unit + '）</span>';
-    if (isChild && metric === 'height') {
+    if (isChild) {
       legend += '<span><span class="lg-line" style="border-color:#b9a68c"></span>P3</span>' +
         '<span><span class="lg-line" style="border-color:#4a8c5c"></span>P50</span>' +
         '<span><span class="lg-line" style="border-color:#b9a68c"></span>P97</span>';
@@ -446,10 +462,10 @@
     var ai = ageInfo(m);
     var chartHtml = buildChart(m, state.metric);
     wrap.innerHTML = chartHtml;
-    // 图下注：仅儿童身高图显示 WHO 说明
-    var showNote = ai.isChild && state.metric === 'height' && S.recordsOf(m.id).length > 0;
+    // 图下注：仅儿童图显示 WHO 说明
+    var showNote = ai.isChild && S.recordsOf(m.id).length > 0;
     note.style.display = showNote ? '' : 'none';
-    note.textContent = '参考：WHO 0-6 岁身高百分位（简化版）';
+    note.textContent = '参考：WHO 0-6 岁' + (state.metric === 'weight' ? '体重' : '身高') + '百分位（简化版）';
 
     // 图表说明（儿童显示月龄说明 / 大人显示 BMI）
     var recs = S.recordsOf(m.id);
